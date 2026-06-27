@@ -199,24 +199,35 @@
   const DECKS = {
     "deck-classic": { kind: "solid", fill: "#3a7bd5" },
     "deck-red":     { kind: "solid", fill: "#ff5a5a" },
+    "deck-green":   { kind: "solid", fill: "#36c46a" },
+    "deck-pink":    { kind: "solid", fill: "#ff6ea8" },
     "deck-stars":   { kind: "stars", fill: "#6c4bd1" },
+    "deck-galaxy":  { kind: "stars", fill: "#1b1f3a" },
     "deck-flames":  { kind: "flames", fill: "#ff8a3d" },
+    "deck-checker": { kind: "checker", fill: "#ffffff" },
     "deck-rainbow": { kind: "rainbow" },
   };
   const WHEELS = {
     "wheels-standard": { fill: "#2f3645" },
     "wheels-blue":     { fill: "#2bb3ff" },
+    "wheels-green":    { fill: "#7bd66a" },
+    "wheels-pink":     { fill: "#ff6ea8" },
     "wheels-glow":     { fill: "#5ffbf1", glow: true },
+    "wheels-fire":     { fill: "#ff8a3d", glow: true },
   };
   const TOPS = {
-    "top-tee":    { kind: "tee", a: "#ff5a5a", b: "#fffdf5" },
-    "top-hoodie": { kind: "hoodie", fill: "#36c46a" },
-    "top-hero":   { kind: "hero", fill: "#2b6cff", emblem: "#ffd23f" },
+    "top-tee":     { kind: "tee", a: "#ff5a5a", b: "#fffdf5" },
+    "top-hoodie":  { kind: "hoodie", fill: "#36c46a" },
+    "top-hero":    { kind: "hero", fill: "#2b6cff", emblem: "#ffd23f" },
+    "top-stars":   { kind: "stars", fill: "#6c4bd1" },
+    "top-rainbow": { kind: "rainbow" },
   };
   const HELMETS = {
-    "helmet-none": null,
-    "helmet-red":  "#ff5a5a",
-    "helmet-gold": "#ffce3a",
+    "helmet-none":  null,
+    "helmet-red":   "#ff5a5a",
+    "helmet-blue":  "#2bb3ff",
+    "helmet-green": "#36c46a",
+    "helmet-gold":  "#ffce3a",
   };
 
   function samMarkup(eq) {
@@ -235,7 +246,7 @@
     let defs = "";
     let deckFill = "#3a7bd5";
     let deckOverlay = "";
-    if (deck.kind === "solid" || deck.kind === "stars" || deck.kind === "flames") {
+    if (deck.kind === "solid" || deck.kind === "stars" || deck.kind === "flames" || deck.kind === "checker") {
       deckFill = deck.fill;
     }
     if (deck.kind === "rainbow") {
@@ -252,6 +263,13 @@
     if (deck.kind === "flames") {
       deckOverlay = [62, 92, 122, 152].map((x) =>
         `<path d="M${x} 216 q4 -10 0 -14 q7 4 5 14 z" fill="#ff5a5a"/>`).join("");
+    }
+    if (deck.kind === "checker") {
+      const sq = [];
+      for (let i = 0; i < 10; i++) {
+        sq.push(`<rect x="${46 + i * 11}" y="${i % 2 === 0 ? 205 : 211.5}" width="11" height="6.5" fill="#1f2a44"/>`);
+      }
+      deckOverlay = sq.join("");
     }
     if (wheel.glow) {
       defs += `<filter id="gl-${id}" x="-60%" y="-60%" width="220%" height="220%">
@@ -287,23 +305,43 @@
     // ---- body / shirt ----
     let body = "";
     let arms = "";
-    const sleeve = top.kind === "hoodie" ? top.fill : (top.kind === "hero" ? top.fill : top.a);
+    const torso = `M74 120 Q100 112 126 120 L130 162 Q100 170 70 162 Z`;
+    let bodyFill;
     if (top.kind === "tee") {
+      bodyFill = top.a;
       body = `
-        <path d="M74 120 Q100 112 126 120 L130 162 Q100 170 70 162 Z" fill="${top.a}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="${torso}" fill="${top.a}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
         <rect x="71" y="134" width="58" height="9" fill="${top.b}"/>
         <rect x="71" y="150" width="58" height="9" fill="${top.b}"/>`;
     } else if (top.kind === "hoodie") {
+      bodyFill = top.fill;
       body = `
-        <path d="M74 120 Q100 112 126 120 L130 162 Q100 170 70 162 Z" fill="${top.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="${torso}" fill="${top.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
         <path d="M82 118 Q100 132 118 118 Q112 108 100 108 Q88 108 82 118 Z" fill="#2aa358" stroke="${ink}" stroke-width="3"/>
         <line x1="96" y1="130" x2="96" y2="150" stroke="${ink}" stroke-width="3"/>
         <line x1="104" y1="130" x2="104" y2="150" stroke="${ink}" stroke-width="3"/>`;
-    } else { // hero
+    } else if (top.kind === "hero") {
+      bodyFill = top.fill;
       body = `
-        <path d="M74 120 Q100 112 126 120 L130 162 Q100 170 70 162 Z" fill="${top.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="${torso}" fill="${top.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
         <path d="M100 128 l4 8 9 0 -7 6 3 9 -9 -5 -9 5 3 -9 -7 -6 9 0 z" fill="${top.emblem}" stroke="${ink}" stroke-width="2"/>`;
+    } else if (top.kind === "stars") {
+      bodyFill = top.fill;
+      const dots = [[84,134],[112,138],[97,150],[120,157],[78,153]].map(([x,y]) =>
+        `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff"/>`).join("");
+      body = `
+        <path d="${torso}" fill="${top.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+        ${dots}`;
+    } else { // rainbow
+      const rgid = "tr-" + id;
+      defs += `<linearGradient id="${rgid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff5a5a"/><stop offset="0.3" stop-color="#ffd23f"/>
+        <stop offset="0.6" stop-color="#36c46a"/><stop offset="1" stop-color="#9b6cff"/></linearGradient>`;
+      bodyFill = `url(#${rgid})`;
+      body = `<path d="${torso}" fill="url(#${rgid})" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
     }
+    // sleeves match the shirt (use a solid colour when the shirt is a gradient)
+    const sleeve = (top.kind === "rainbow") ? "#9b6cff" : bodyFill;
     // Arms: right arm raised (cheerful), left arm relaxed.
     arms = `
       <path d="M76 124 Q58 130 50 116" fill="none" stroke="${sleeve}" stroke-width="11" stroke-linecap="round"/>
@@ -362,6 +400,15 @@
         <rect x="96" y="46" width="8" height="10" rx="3" fill="#fff" stroke="${ink}" stroke-width="2"/>`;
     }
 
+    // ---- bowtie (extra, sits at the collar) ----
+    let bowtie = "";
+    if (extra === "extra-bowtie") {
+      bowtie = `<g stroke="${ink}" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M100 117 L87 110 L87 124 Z" fill="#ff3d6e"/>
+        <path d="M100 117 L113 110 L113 124 Z" fill="#ff3d6e"/>
+        <circle cx="100" cy="117" r="3.6" fill="#c9295a"/></g>`;
+    }
+
     return `<svg class="sam-svg" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sam on a skateboard">
       <defs>${defs}</defs>
       <ellipse cx="100" cy="232" rx="66" ry="7" fill="rgba(31,42,68,0.18)"/>
@@ -371,6 +418,7 @@
       ${arms}
       ${body}
       ${neck}
+      ${bowtie}
       ${head}
       ${hairMarkup}
       ${helmetMarkup}
@@ -454,7 +502,7 @@
     const s = el("section", "screen home");
     s.innerHTML = `
       <div class="home__top">${coinPill()}</div>
-      <h1 class="title home__title">Sam's Skate Maths</h1>
+      <h1 class="title home__title">Skate Maths</h1>
       <div class="home__sam">${samMarkup()}</div>
       <div class="home__menu">
         <button class="btn btn-big btn-go" data-go="bus">🚌 Catch the Bus</button>
@@ -821,15 +869,15 @@
     }
     function bubbleSize() {
       const { w } = fieldSize();
-      return clamp(Math.round(w / 6.5), 58, 96);
+      return clamp(Math.round(w / 7), 50, 84);
     }
 
-    function spawnBubble(forceValue) {
+    function spawnBubble(forceValue, startY) {
       const { w, h } = fieldSize();
       const size = bubbleSize();
       let value;
       if (forceValue != null) value = forceValue;
-      else if (Math.random() < 0.34) value = q.answer;
+      else if (Math.random() < 0.38) value = q.answer;
       else {
         // plausible distractor near the answer / within range
         if (Math.random() < 0.5) value = clamp(q.answer + randChoice([-3,-2,-1,1,2,3,5,-5]), 0, maxNum);
@@ -843,7 +891,9 @@
       b.style.background = `hsl(${hue} 90% 72%)`;
       b.textContent = value;
       const x = clamp(randInt(0, w - size), 0, Math.max(0, w - size));
-      const obj = { el: b, x, y: h + size, vy: 18 + Math.random() * 16 + level * 3, value, dead: false };
+      // start just inside the bottom (visible right away) unless a height is given
+      const y0 = (startY != null) ? startY : (h - size - randInt(0, Math.round(size * 0.8)));
+      const obj = { el: b, x, y: y0, vy: 32 + Math.random() * 18 + level * 4, value, dead: false };
       b.style.transform = `translate(${x}px, ${obj.y}px)`;
       b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); tap(obj); }, { passive: false });
       field.appendChild(b);
@@ -871,10 +921,13 @@
         scoreEl.textContent = score;
         streakEl.textContent = streak;
         popSam.classList.remove("trick"); void popSam.offsetWidth; popSam.classList.add("trick");
-        // new question
+        // new question — drop the answer into view straight away
         q = makePopQuestion(level);
         setTarget();
-        if (!hasAnswerOnScreen()) spawnBubble(q.answer);
+        if (!hasAnswerOnScreen()) {
+          const bs = bubbleSize();
+          spawnBubble(q.answer, randInt(bs, Math.max(bs + 1, Math.round(fieldSize().h * 0.6))));
+        }
       } else {
         obj.dead = true;
         obj.el.classList.add("fizz");
@@ -905,15 +958,16 @@
       }
       bubbles = bubbles.filter((b) => !b.dead);
 
-      // spawn control
+      // always keep a correct answer on-screen and visible
+      if (!hasAnswerOnScreen()) {
+        spawnBubble(q.answer, randInt(size, Math.max(size + 1, Math.round(h * 0.6))));
+      }
+      // keep the field busy with plenty of options
       spawnAcc += dt;
-      const interval = clamp(1.1 - level * 0.12, 0.6, 1.1);
-      const liveCount = bubbles.length;
-      if (spawnAcc >= interval && liveCount < 7) {
+      const interval = clamp(0.7 - level * 0.1, 0.38, 0.7);
+      if (spawnAcc >= interval && bubbles.length < 10) {
         spawnAcc = 0;
-        // guarantee at least one correct answer is reachable
-        if (!hasAnswerOnScreen()) spawnBubble(q.answer);
-        else spawnBubble();
+        spawnBubble();
       }
       rafId = requestAnimationFrame(frame);
     }
@@ -943,9 +997,11 @@
       if (timerId) clearInterval(timerId);
     }
 
-    // start once the field has a real size
+    // start once the field has a real size — seed several bubbles immediately
     requestAnimationFrame(() => {
-      spawnBubble(q.answer);
+      const fh = fieldSize().h, bs = bubbleSize();
+      spawnBubble(q.answer, randInt(bs, Math.max(bs + 1, Math.round(fh * 0.55))));
+      for (let k = 0; k < 4; k++) spawnBubble(null, randInt(bs, Math.max(bs + 1, fh - bs)));
       rafId = requestAnimationFrame(frame);
       timerId = setInterval(tick, 1000);
     });
@@ -981,23 +1037,37 @@
      ====================================================================== */
   // Defaults are free + pre-owned so the child can always revert a look.
   const SHOP_ITEMS = [
-    { id: "deck-classic",  slot: "deck",   name: "Blue Deck",     price: 0 },
-    { id: "wheels-standard",slot:"wheels",  name: "Black Wheels",  price: 0 },
-    { id: "top-tee",       slot: "top",    name: "Striped Tee",   price: 0 },
-    { id: "helmet-none",   slot: "helmet", name: "No Helmet",     price: 0 },
-    { id: "extra-none",    slot: "extra",  name: "Nothing",       price: 0 },
-    { id: "deck-red",      slot: "deck",   name: "Red Deck",      price: 10 },
-    { id: "wheels-blue",   slot: "wheels", name: "Blue Wheels",   price: 10 },
-    { id: "deck-stars",    slot: "deck",   name: "Stars Deck",    price: 15 },
-    { id: "helmet-red",    slot: "helmet", name: "Red Helmet",    price: 15 },
-    { id: "top-hoodie",    slot: "top",    name: "Cool Hoodie",   price: 15 },
-    { id: "deck-flames",   slot: "deck",   name: "Flames Deck",   price: 20 },
-    { id: "deck-rainbow",  slot: "deck",   name: "Rainbow Deck",  price: 25 },
-    { id: "wheels-glow",   slot: "wheels", name: "Glow Wheels",   price: 25 },
-    { id: "helmet-gold",   slot: "helmet", name: "Gold Helmet",   price: 25 },
-    { id: "top-hero",      slot: "top",    name: "Hero Shirt",    price: 25 },
-    { id: "extra-sunglasses",slot:"extra", name: "Sunglasses",    price: 25 },
-    { id: "extra-cape",    slot: "extra",  name: "Super Cape",    price: 50 },
+    // free defaults (always owned, tap to revert a look)
+    { id: "deck-classic",   slot: "deck",   name: "Blue Deck",     price: 0 },
+    { id: "wheels-standard",slot: "wheels", name: "Black Wheels",  price: 0 },
+    { id: "top-tee",        slot: "top",    name: "Striped Tee",   price: 0 },
+    { id: "helmet-none",    slot: "helmet", name: "No Helmet",     price: 0 },
+    { id: "extra-none",     slot: "extra",  name: "Nothing",       price: 0 },
+    // cheap first, pricier to save up for
+    { id: "deck-red",       slot: "deck",   name: "Red Deck",      price: 10 },
+    { id: "deck-green",     slot: "deck",   name: "Green Deck",    price: 10 },
+    { id: "wheels-blue",    slot: "wheels", name: "Blue Wheels",   price: 10 },
+    { id: "wheels-green",   slot: "wheels", name: "Green Wheels",  price: 10 },
+    { id: "deck-pink",      slot: "deck",   name: "Pink Deck",     price: 12 },
+    { id: "deck-stars",     slot: "deck",   name: "Stars Deck",    price: 15 },
+    { id: "wheels-pink",    slot: "wheels", name: "Pink Wheels",   price: 15 },
+    { id: "helmet-red",     slot: "helmet", name: "Red Helmet",    price: 15 },
+    { id: "helmet-blue",    slot: "helmet", name: "Blue Helmet",   price: 15 },
+    { id: "top-hoodie",     slot: "top",    name: "Cool Hoodie",   price: 15 },
+    { id: "extra-bowtie",   slot: "extra",  name: "Bow Tie",       price: 15 },
+    { id: "deck-flames",    slot: "deck",   name: "Flames Deck",   price: 20 },
+    { id: "helmet-green",   slot: "helmet", name: "Green Helmet",  price: 20 },
+    { id: "top-stars",      slot: "top",    name: "Stars Shirt",   price: 20 },
+    { id: "deck-rainbow",   slot: "deck",   name: "Rainbow Deck",  price: 25 },
+    { id: "wheels-glow",    slot: "wheels", name: "Glow Wheels",   price: 25 },
+    { id: "helmet-gold",    slot: "helmet", name: "Gold Helmet",   price: 25 },
+    { id: "top-hero",       slot: "top",    name: "Hero Shirt",    price: 25 },
+    { id: "extra-sunglasses",slot:"extra",  name: "Sunglasses",    price: 25 },
+    { id: "deck-galaxy",    slot: "deck",   name: "Galaxy Deck",   price: 30 },
+    { id: "wheels-fire",    slot: "wheels", name: "Fire Wheels",   price: 30 },
+    { id: "deck-checker",   slot: "deck",   name: "Checker Deck",  price: 35 },
+    { id: "top-rainbow",    slot: "top",    name: "Rainbow Shirt", price: 35 },
+    { id: "extra-cape",     slot: "extra",  name: "Super Cape",    price: 50 },
   ];
 
   function swatchMarkup(item) {
@@ -1012,6 +1082,7 @@
       } else { fill = d.fill; }
       if (d.kind === "stars") overlay = [22,46,70].map(x=>`<circle cx="${x}" cy="22" r="3" fill="#fff"/>`).join("");
       if (d.kind === "flames") overlay = [22,46,70].map(x=>`<path d="M${x} 28 q3 -8 0 -11 q5 3 4 11 z" fill="#ff5a5a"/>`).join("");
+      if (d.kind === "checker") overlay = [0,1,2,3,4,5].map(i=>`<rect x="${8+i*13}" y="${i%2===0?14:21}" width="13" height="7" fill="#1f2a44"/>`).join("");
       return `<svg viewBox="0 0 92 44" width="100%"><defs>${defs}</defs><rect x="6" y="14" width="80" height="14" rx="7" fill="${fill}" stroke="${ink}" stroke-width="3"/>${overlay}<circle cx="22" cy="34" r="5" fill="#2f3645" stroke="${ink}" stroke-width="2"/><circle cx="70" cy="34" r="5" fill="#2f3645" stroke="${ink}" stroke-width="2"/></svg>`;
     }
     if (item.slot === "wheels") {
@@ -1027,11 +1098,15 @@
       const t = TOPS[item.id];
       if (t.kind === "tee") return `<svg viewBox="0 0 92 44" width="100%"><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="${t.a}" stroke="${ink}" stroke-width="3"/><rect x="27" y="18" width="38" height="5" fill="${t.b}"/><rect x="27" y="26" width="38" height="5" fill="${t.b}"/></svg>`;
       if (t.kind === "hoodie") return `<svg viewBox="0 0 92 44" width="100%"><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="${t.fill}" stroke="${ink}" stroke-width="3"/><path d="M38 10 Q46 18 54 10" fill="#2aa358" stroke="${ink}" stroke-width="2"/></svg>`;
-      return `<svg viewBox="0 0 92 44" width="100%"><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="${t.fill}" stroke="${ink}" stroke-width="3"/><path d="M46 16 l2 5 6 0 -5 4 2 6 -5 -3 -5 3 2 -6 -5 -4 6 0 z" fill="${t.emblem}" stroke="${ink}" stroke-width="1"/></svg>`;
+      if (t.kind === "hero") return `<svg viewBox="0 0 92 44" width="100%"><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="${t.fill}" stroke="${ink}" stroke-width="3"/><path d="M46 16 l2 5 6 0 -5 4 2 6 -5 -3 -5 3 2 -6 -5 -4 6 0 z" fill="${t.emblem}" stroke="${ink}" stroke-width="1"/></svg>`;
+      if (t.kind === "stars") return `<svg viewBox="0 0 92 44" width="100%"><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="${t.fill}" stroke="${ink}" stroke-width="3"/><circle cx="40" cy="20" r="2.5" fill="#fff"/><circle cx="52" cy="26" r="2.5" fill="#fff"/><circle cx="46" cy="16" r="2.5" fill="#fff"/></svg>`;
+      const gid = "ts-" + uid();
+      return `<svg viewBox="0 0 92 44" width="100%"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".4" stop-color="#ffd23f"/><stop offset=".7" stop-color="#36c46a"/><stop offset="1" stop-color="#9b6cff"/></linearGradient></defs><path d="M30 10 L62 10 L66 34 L26 34 Z" fill="url(#${gid})" stroke="${ink}" stroke-width="3"/></svg>`;
     }
     // extras
     if (item.id === "extra-none") return `<div style="font-size:1.6em">🚫</div>`;
     if (item.id === "extra-sunglasses") return `<div style="font-size:2em">🕶️</div>`;
+    if (item.id === "extra-bowtie") return `<div style="font-size:2em">🎀</div>`;
     if (item.id === "extra-cape") return `<div style="font-size:2em">🦸</div>`;
     return "";
   }

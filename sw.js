@@ -1,6 +1,6 @@
 /* Service worker — caches the app shell so it loads fast and works offline.
    Uses RELATIVE paths so it works from any GitHub Pages subfolder. */
-const CACHE = "sams-skate-maths-v1";
+const CACHE = "sams-skate-maths-v2";
 
 // Resolve the scope so cached URLs match however the app is hosted.
 const SCOPE = self.registration ? self.registration.scope : "./";
