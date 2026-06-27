@@ -781,59 +781,77 @@
   /* ======================================================================
      GAME 2 — NUMBER POP
      ====================================================================== */
+  // Number Pop levels. ops: which operations appear. tier: 1-3 drives speed.
+  const POP_LEVELS = [
+    { group: "add", name: "Level 1 — add to 10",        max: 10,  ops: ["+"],      tier: 1, cls: "btn-go" },
+    { group: "add", name: "Level 2 — add & take to 20", max: 20,  ops: ["+","-"], tier: 2, cls: "btn-pop" },
+    { group: "add", name: "Level 3 — up to 100",        max: 100, ops: ["+","-"], tier: 3, cls: "btn-pop" },
+    { group: "sub", name: "Take Away — to 10",          max: 10,  ops: ["-"],      tier: 1, cls: "btn-shop" },
+    { group: "sub", name: "Take Away — to 20",          max: 20,  ops: ["-"],      tier: 2, cls: "btn-shop" },
+    { group: "sub", name: "Take Away — to 100",         max: 100, ops: ["-"],      tier: 3, cls: "btn-shop" },
+  ];
+
   function PopLevelScreen() {
-    const s = el("section", "screen end");
+    const s = el("section", "screen poplevels");
     s.innerHTML = `
       <div class="topbar"><span></span>${coinPill()}</div>
-      <h1 class="title" style="color:#fff">🫧 Number Pop</h1>
+      <h1 class="title" style="color:#fff;font-size:calc(var(--u)*1.8)">🫧 Number Pop</h1>
       <div style="font-weight:800;text-align:center">Choose a level:</div>
-      <div class="end__buttons" style="flex-direction:column;width:min(90%,420px)">
-        <button class="btn btn-big btn-go" data-lv="1">Level 1 — add to 10</button>
-        <button class="btn btn-big btn-pop" data-lv="2">Level 2 — add &amp; take to 20</button>
-        <button class="btn btn-big btn-shop" data-lv="3">Level 3 — up to 100</button>
-      </div>`;
+      <div class="level-list js-levels"></div>`;
     s.querySelector(".topbar span").replaceWith(backBtn());
-    [1, 2, 3].forEach((lv) => {
-      s.querySelector(`[data-lv="${lv}"]`).addEventListener("click", () => { Audio.play("click"); show(() => NumberPop(lv)); });
+    const list = s.querySelector(".js-levels");
+    let lastGroup = null;
+    POP_LEVELS.forEach((lv) => {
+      if (lv.group !== lastGroup) {
+        list.appendChild(el("div", "level-group", lv.group === "sub" ? "➖ Taking away" : "➕➖ Adding &amp; taking away"));
+        lastGroup = lv.group;
+      }
+      const b = el("button", "btn btn-big " + lv.cls, lv.name);
+      b.type = "button";
+      b.addEventListener("click", () => { Audio.play("click"); show(() => NumberPop(lv)); });
+      list.appendChild(b);
     });
     return s;
   }
 
-  // make a question for a level → { text, sub, answer (number) }
-  function makePopQuestion(level) {
-    const kind = Math.random() < 0.5 ? "sum" : "make";
-    let max = level === 1 ? 10 : (level === 2 ? 20 : 100);
-    if (kind === "sum") {
-      let op = level === 1 ? "+" : (Math.random() < 0.5 ? "+" : "-");
-      let a, b, ans;
-      if (op === "+") {
-        ans = randInt(level === 1 ? 2 : 5, max);
-        a = randInt(1, ans - 1); b = ans - a;
-      } else {
-        a = randInt(2, max); b = randInt(1, a - 1); ans = a - b;
+  // make a question for a level config → { text, sub, answer (number), kind }
+  function makePopQuestion(lv) {
+    const max = lv.max;
+    const op = randChoice(lv.ops);
+    if (op === "+") {
+      if (Math.random() < 0.45) {
+        // number bond: find the missing part to "make" the target
+        const target = randInt(max <= 10 ? 4 : 8, max);
+        const part = randInt(1, target - 1);
+        return { text: `Make ${target}`, sub: `${part} + ▢`, answer: target - part, kind: "make" };
       }
-      return { text: `${a} ${op} ${b} = ?`, sub: "Pop the answer!", answer: ans, kind };
-    } else {
-      // number bond: given part, find the missing part to "make" the target
-      const target = randInt(level === 1 ? 4 : 8, max);
-      const part = randInt(1, target - 1);
-      const ans = target - part;
-      return { text: `Make ${target}`, sub: `${part} + ▢`, answer: ans, kind };
+      const ans = randInt(max <= 10 ? 2 : 5, max);
+      const a = randInt(1, ans - 1), b = ans - a;
+      return { text: `${a} + ${b} = ?`, sub: "Pop the answer!", answer: ans, kind: "sum" };
     }
+    // subtraction
+    if (lv.tier >= 2 && Math.random() < 0.3) {
+      // missing number: a - ▢ = result  → answer is what was taken away
+      const a = randInt(6, max);
+      const result = randInt(0, a - 2);
+      return { text: `${a} - ▢ = ${result}`, sub: "Pop the missing number!", answer: a - result, kind: "submiss" };
+    }
+    const a = randInt(2, max), b = randInt(1, a - 1);
+    return { text: `${a} - ${b} = ?`, sub: "Pop the answer!", answer: a - b, kind: "sum" };
   }
 
-  function NumberPop(level) {
+  function NumberPop(lv) {
     const DURATION = 180; // seconds
     let timeLeft = DURATION;
     let score = 0, streak = 0, best = 0, coinsThisGame = 0;
-    let q = makePopQuestion(level);
+    let q = makePopQuestion(lv);
     let bubbles = [];
     let running = true;
     let lastT = null;
     let spawnAcc = 0;
     let rafId = null, timerId = null;
 
-    const maxNum = level === 1 ? 10 : (level === 2 ? 20 : 100);
+    const maxNum = lv.max;
 
     const s = el("section", "screen pop");
     s.innerHTML = `
@@ -893,7 +911,7 @@
       const x = clamp(randInt(0, w - size), 0, Math.max(0, w - size));
       // start just inside the bottom (visible right away) unless a height is given
       const y0 = (startY != null) ? startY : (h - size - randInt(0, Math.round(size * 0.8)));
-      const obj = { el: b, x, y: y0, vy: 32 + Math.random() * 18 + level * 4, value, dead: false };
+      const obj = { el: b, x, y: y0, vy: 32 + Math.random() * 18 + lv.tier * 4, value, dead: false };
       b.style.transform = `translate(${x}px, ${obj.y}px)`;
       b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); tap(obj); }, { passive: false });
       field.appendChild(b);
@@ -922,7 +940,7 @@
         streakEl.textContent = streak;
         popSam.classList.remove("trick"); void popSam.offsetWidth; popSam.classList.add("trick");
         // new question — drop the answer into view straight away
-        q = makePopQuestion(level);
+        q = makePopQuestion(lv);
         setTarget();
         if (!hasAnswerOnScreen()) {
           const bs = bubbleSize();
@@ -964,7 +982,7 @@
       }
       // keep the field busy with plenty of options
       spawnAcc += dt;
-      const interval = clamp(0.7 - level * 0.1, 0.38, 0.7);
+      const interval = clamp(0.7 - lv.tier * 0.1, 0.38, 0.7);
       if (spawnAcc >= interval && bubbles.length < 10) {
         spawnAcc = 0;
         spawnBubble();
@@ -988,7 +1006,7 @@
       if (best > state.bestStreak) state.bestStreak = best;
       if (score > state.bestScore) state.bestScore = score;
       saveState();
-      show(() => PopEndScreen(level, score, best, coinsThisGame));
+      show(() => PopEndScreen(lv, score, best, coinsThisGame));
     }
 
     function stop() {
@@ -1010,7 +1028,7 @@
     return s;
   }
 
-  function PopEndScreen(level, score, best, coinsEarned) {
+  function PopEndScreen(lv, score, best, coinsEarned) {
     const s = el("section", "screen end");
     s.innerHTML = `
       <h1 class="title end__title">⏰ Time's up!</h1>
@@ -1026,7 +1044,7 @@
         <button class="btn btn-shop" data-go="shop">🛹 Shop</button>
         <button class="btn btn-ghost" data-go="home">🏠 Home</button>
       </div>`;
-    s.querySelector('[data-go="again"]').addEventListener("click", () => { Audio.play("click"); show(() => NumberPop(level)); });
+    s.querySelector('[data-go="again"]').addEventListener("click", () => { Audio.play("click"); show(() => NumberPop(lv)); });
     s.querySelector('[data-go="shop"]').addEventListener("click", () => { Audio.play("click"); show(ShopScreen); });
     s.querySelector('[data-go="home"]').addEventListener("click", () => { Audio.play("click"); show(HomeScreen); });
     return s;

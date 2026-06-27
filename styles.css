@@ -365,6 +365,21 @@ img, svg { -webkit-user-drag: none; user-select: none; }
 }
 .pop__sam.trick { animation: trick 0.6s ease; }
 
+/* Number Pop level chooser */
+.poplevels { align-items: center; }
+.level-list {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  width: min(94%, 460px); margin: 0 auto; padding: 4px;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 0.5);
+}
+.level-list .btn { width: 100%; }
+.level-group {
+  font-weight: 900; color: #fff; text-align: center;
+  font-size: calc(var(--u) * 1.05); margin-top: 0.2em;
+  text-shadow: 0 2px 0 rgba(31, 42, 68, 0.25);
+}
+
 /* =========================================================================
    SHOP
    ========================================================================= */
